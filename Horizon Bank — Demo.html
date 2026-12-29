@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SunRiseBank</title>
+<meta name="claude:search" content="A fictional online-banking demo site with a marketing homepage, login screen, and multi-section dashboard. Sending a demo transfer adds a simulated Pending transaction and emails a notification through EmailJS when configured. No real accounts or funds are involved.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Source+Serif+4:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f3f5f8; --surface:#ffffff; --surface-2:#f7f9fb; --border:#e1e6ec;
+    --text:#131b2e; --text-dim:#5c6678; --text-faint:#8a93a3;
+    --navy:#0d2240; --navy-2:#163258; --gold:#b68a35; --gold-dim:#f4ead2;
+    --good:#1c7a4f; --good-bg:#e7f5ee; --warn:#9a6b11; --warn-bg:#fbf0d9; --danger:#b33a3a; --danger-bg:#fbeaea;
+    --ring: 0 0 0 3px rgba(13,34,64,0.12);
+    --sidebar-w: 220px;
+    color-scheme: light;
+    font-family:'Inter',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#0b1016; --surface:#121823; --surface-2:#161d29; --border:#263041;
+      --text:#e9edf3; --text-dim:#99a3b5; --text-faint:#6c7689;
+      --navy:#14233b; --navy-2:#1c3357; --gold:#d9ad5c; --gold-dim:#30291a;
+      --good:#3fbf87; --good-bg:#0f2a20; --warn:#e0b23d; --warn-bg:#2d2410; --danger:#ff7a6e; --danger-bg:#2d1616;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#0b1016; --surface:#121823; --surface-2:#161d29; --border:#263041;
+    --text:#e9edf3; --text-dim:#99a3b5; --text-faint:#6c7689;
+    --navy:#14233b; --navy-2:#1c3357; --gold:#d9ad5c; --gold-dim:#30291a;
+    --good:#3fbf87; --good-bg:#0f2a20; --warn:#e0b23d; --warn-bg:#2d2410; --danger:#ff7a6e; --danger-bg:#2d1616;
+    color-scheme: dark;
+  }
+  *{box-sizing:border-box;}
+  .icon-defs{ position:absolute; width:0; height:0; overflow:hidden; }
+  html,body{height:100%;}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+    -webkit-font-smoothing:antialiased;
+  }
+  body::before{ content:""; position:fixed; inset:0 0 auto; height:env(safe-area-inset-top,0px); z-index:50; background:var(--navy); }
+  .demo-banner{ background:#fff4dc; color:#74520c; font-size:12.5px; font-weight:600; text-align:center; padding:7px 12px; letter-spacing:.01em; }
+  a{ color:inherit; text-decoration:none; }
+  button{ cursor:pointer; border:none; font-family:inherit; }
+  .hidden{ display:none !important; }
+
+  /* ===== SHARED NAV (home + login) ===== */
+  .pub-nav{ display:flex; align-items:center; justify-content:space-between; gap:24px; padding:18px max(36px,calc((100vw - 1180px)/2)); color:#fff; background:#004c49; }
+  /* Logo styling is shared; edit the brand mark and wordmark here. */
+  .brand{ display:flex; align-items:center; gap:11px; }
+  .brand-mark{ width:38px; height:38px; border-radius:9px; background:linear-gradient(135deg,#ffc04a,#ffa51b); display:flex; align-items:center; justify-content:center; color:#173333; font-weight:800; font-family:'Source Serif 4',serif; font-size:18px; box-shadow:0 2px 10px rgba(0,0,0,.25); flex-shrink:0; }
+  .brand-name{ font-family:'Source Serif 4',serif; font-size:20px; font-weight:700; letter-spacing:.01em; }
+  .pub-nav .links{ display:flex; align-items:center; gap:clamp(14px,2vw,28px); font-size:12px; font-weight:800; letter-spacing:.045em; color:rgba(255,255,255,.9); }
+  .pub-nav .links a{ white-space:nowrap; transition:color .15s; }
+  .pub-nav .links a:hover{ color:#ffad1f; }
+  .btn-ghost{ background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.35); color:#fff; padding:9px 18px; border-radius:8px; font-size:13.5px; font-weight:700; }
+  .btn-gold{ background:#ffa51b; color:#17282a; padding:11px 22px; border-radius:3px; font-size:12px; font-weight:800; letter-spacing:.07em; text-transform:uppercase; transition:background .15s,transform .15s; }
+  .btn-gold:hover{ background:#ffb53e; transform:translateY(-1px); }
+
+  /* ===== HOMEPAGE ===== */
+  #home-screen{ min-height:100vh; background:#fff; color:#173333; }
+  .hero{ position:relative; isolation:isolate; display:flex; align-items:center; gap:5%; min-height:500px; padding:64px max(36px,calc((100vw - 1180px)/2)); overflow:hidden; color:#fff; background:#064542; }
+  .hero::before{ content:""; position:absolute; z-index:0; inset:0; background:linear-gradient(90deg,#064542 0%,rgba(0,76,73,.98) 32%,rgba(0,65,61,.62) 58%,rgba(0,45,43,.12) 100%); pointer-events:none; }
+  .hero-text{ flex:1 1 46%; max-width:540px; z-index:1; }
+  .eyebrow{ font-size:12px; letter-spacing:.11em; text-transform:uppercase; color:#ffb328; font-weight:800; margin-bottom:16px; }
+  .hero-text h1{ font-family:'Inter',sans-serif; font-size:clamp(38px,5.1vw,66px); line-height:1.04; letter-spacing:-.045em; margin:0 0 20px; font-weight:800; }
+  .hero-text p{ font-size:16px; color:rgba(255,255,255,.85); line-height:1.7; max-width:440px; margin:0 0 28px; }
+  .hero-ctas{ display:flex; align-items:center; gap:20px; flex-wrap:wrap; }
+  .hero-ctas .btn-gold{ padding:15px 24px; font-size:12px; }
+  .hero-ctas .btn-ghost{ border:0; border-radius:0; padding:8px 0; background:transparent; font-size:13px; text-decoration:underline; text-underline-offset:4px; }
+  .hero-art{ position:absolute; z-index:-1; inset:0 0 0 38%; }
+  .hero-art img{ display:block; width:100%; height:100%; object-fit:cover; object-position:center top; }
+  .home-section{ background:#fff7ef; color:#173333; padding:48px 36px 62px; }
+  .home-section-inner{ max-width:1180px; margin:0 auto; }
+  .section-head{ text-align:center; max-width:640px; margin:0 auto 36px; }
+  .section-head h2{ font-family:'Inter',sans-serif; font-size:29px; letter-spacing:-.025em; margin:0 0 10px; color:#004c49; }
+  .section-head p{ color:#667170; font-size:15px; line-height:1.6; margin:0; }
+  .feature-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:clamp(20px,7vw,90px); padding:14px clamp(8px,5vw,68px) 0; }
+  .feature-card{ padding:8px 0; text-align:left; }
+  .feature-card .ic-wrap{ width:48px; height:48px; border-radius:50%; background:#fff; display:flex; align-items:center; justify-content:center; margin-bottom:17px; box-shadow:0 5px 18px rgba(34,59,51,.08); }
+  .feature-card h3{ font-size:13px; letter-spacing:.08em; text-transform:uppercase; color:#53605e; margin:0 0 10px; }
+  .feature-card p{ font-size:14px; color:#6a706f; line-height:1.65; margin:0; }
+
+  .home-footer{ background:#004c49; color:rgba(255,255,255,.72); padding:26px 36px; text-align:center; font-size:12px; }
+
+  /* ===== LOGIN ===== */
+  #login-screen{
+    display:none; min-height:calc(100vh - 34px); flex-direction:column;
+    background:linear-gradient(160deg,var(--navy) 0%, var(--navy-2) 60%, #0a1830 100%);
+  }
+  .login-center{ flex:1; display:flex; align-items:center; justify-content:center; padding:20px; }
+  .login-box{ width:100%; max-width:380px; }
+  .card{ background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:30px 28px; box-shadow:0 20px 50px -20px rgba(0,0,0,.4); }
+  .card h2{ margin:0 0 4px; font-size:17px; font-weight:700; color:var(--text); }
+  .card .sub-lede{ margin:0 0 22px; font-size:13px; color:var(--text-dim); }
+  .field{ margin-bottom:17px; }
+  label{ display:block; font-size:12.5px; color:var(--text-dim); margin-bottom:6px; font-weight:600; letter-spacing:.01em; }
+  input[type=text], input[type=password], input[type=number]{
+    width:100%; padding:11px 13px; border-radius:8px; border:1px solid var(--border);
+    background:var(--surface-2); color:var(--text); font-size:14.5px; outline:none; font-family:inherit;
+    transition:box-shadow .15s, border-color .15s;
+  }
+  input:focus{ border-color:var(--navy); box-shadow:var(--ring); }
+  .btn-primary{ width:100%; padding:12px 14px; border-radius:8px; background:var(--navy); color:#fff; font-size:14.5px; font-weight:700; margin-top:6px; letter-spacing:.01em; transition:background .15s, transform .05s; }
+  .btn-primary:hover{ background:var(--navy-2); }
+  .btn-primary:active{ transform:translateY(1px); }
+  .fine{ text-align:center; font-size:11.5px; color:var(--text-faint); margin-top:16px; line-height:1.5; }
+  .sec-badges{ display:flex; flex-wrap:wrap; gap:14px; justify-content:center; margin-top:18px; font-size:11px; color:var(--text-faint); }
+  .sec-badges span{ display:flex; align-items:center; gap:5px; }
+  .sec-badges .ui-icon{ width:14px; height:14px; }
+  .back-link{ display:flex; align-items:center; gap:8px; margin:18px 0 0 36px; padding:0; border:0; background:none; color:rgba(255,255,255,.8); font-size:13px; font-weight:600; cursor:pointer; }
+  .back-link:hover{ color:#fff; }
+  #login-result{ display:none; margin:14px 0 0; color:var(--danger); font-size:12.5px; line-height:1.5; }
+
+  /* ===== LOADING ===== */
+  #loading-screen{ display:none; min-height:100vh; flex-direction:column; align-items:center; justify-content:center; gap:18px; background:linear-gradient(160deg,var(--navy) 0%, var(--navy-2) 60%, #0a1830 100%); }
+  .spinner{ width:34px; height:34px; border-radius:50%; border:3px solid rgba(255,255,255,.18); border-top-color:var(--gold); animation:spin .9s linear infinite; }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+  #loading-screen p{ color:rgba(255,255,255,.75); font-size:13.5px; letter-spacing:.02em; }
+  .dashboard-loading{ position:fixed; inset:0; z-index:1000; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; background:rgba(13,34,64,.76); color:#fff; }
+  .dashboard-loading[hidden]{ display:none; }
+  .dashboard-loading p{ margin:0; font-size:13.5px; letter-spacing:.02em; }
+
+  /* ===== DASHBOARD SHELL ===== */
+  #dashboard-screen{ display:none; min-height:calc(100vh - 34px); }
+  .shell{ display:flex; min-height:inherit; max-width:1180px; margin:0 auto; }
+  .sidebar{ width:var(--sidebar-w); flex-shrink:0; background:var(--navy); color:#fff; display:flex; flex-direction:column; padding:22px 16px; }
+  .sidebar .brand{ margin:0 6px 30px; }
+  .sidebar .brand-name{ font-size:17px; }
+  .nav-item{ display:flex; align-items:center; gap:11px; padding:10px 12px; border-radius:8px; font-size:13.5px; font-weight:600; color:rgba(255,255,255,.65); background:none; width:100%; text-align:left; margin-bottom:2px; }
+  .nav-item .ic{ width:18px; display:flex; justify-content:center; color:currentColor; flex-shrink:0; }
+  .ui-icon{ width:18px; height:18px; display:block; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+  .nav-item.active{ background:rgba(255,255,255,.1); color:#fff; }
+  .sidebar-foot{ margin-top:auto; padding:12px; border-top:1px solid rgba(255,255,255,.12); font-size:12px; color:rgba(255,255,255,.55); }
+
+  .main-col{ flex:1; min-width:0; display:flex; flex-direction:column; }
+  header.topbar{ display:flex; align-items:center; justify-content:space-between; gap:16px; padding:18px 28px; border-bottom:1px solid var(--border); background:var(--surface); }
+  header.topbar .greeting{ font-size:15px; font-weight:700; }
+  header.topbar .sub{ font-size:12px; color:var(--text-dim); margin-top:2px; }
+  .avatar{ width:34px; height:34px; border-radius:50%; background:var(--gold-dim); color:var(--warn); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:13px; }
+  .topbar-actions{ display:flex; align-items:center; gap:8px; }
+  .topbar-button{ display:flex; align-items:center; gap:7px; border:1px solid var(--border); border-radius:8px; padding:8px 11px; background:var(--surface-2); color:var(--text); font-size:12px; font-weight:700; }
+  .topbar-button:hover{ border-color:var(--navy); }
+  .topbar-button:disabled{ opacity:.45; cursor:not-allowed; }
+  .topbar-logout{ background:var(--navy); color:#fff; border-color:var(--navy); }
+  .topbar-logout:hover{ background:var(--navy-2); }
+
+  main{ padding:26px 28px 40px; }
+  .view{ display:none; flex-direction:column; gap:20px; }
+  .view.active{ display:flex; }
+
+  .top-grid{ display:grid; grid-template-columns:1.3fr 1fr; gap:18px; align-items:stretch; }
+  .balance-card{ background:linear-gradient(135deg,var(--navy),var(--navy-2) 70%); border-radius:14px; padding:26px; color:#fff; display:flex; flex-direction:column; justify-content:space-between; position:relative; overflow:hidden; }
+  .balance-card::after{ content:""; position:absolute; right:-40px; top:-40px; width:160px; height:160px; border-radius:50%; background:rgba(255,255,255,.05); }
+  .balance-card .label{ font-size:12.5px; opacity:.75; letter-spacing:.03em; text-transform:uppercase; }
+  .balance-card .amount{ font-family:'Source Serif 4',serif; font-size:34px; font-weight:700; margin:8px 0 3px; letter-spacing:-.01em; }
+  .balance-card .acct{ font-size:12.5px; opacity:.7; }
+
+  .side-stats{ display:flex; flex-direction:column; gap:12px; }
+  .stat-card{ background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:16px 18px; flex:1; display:flex; flex-direction:column; justify-content:center; }
+  .stat-card .label{ font-size:11.5px; color:var(--text-dim); text-transform:uppercase; letter-spacing:.03em; margin-bottom:5px; }
+  .stat-card .val{ font-size:19px; font-weight:700; }
+  .stat-card .val.good{ color:var(--good); }
+
+  .grid-actions{ display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
+  .action{ background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:16px 8px; text-align:center; font-size:12.5px; font-weight:600; color:var(--text); transition:border-color .15s, transform .1s; }
+  .action:hover{ border-color:var(--navy); transform:translateY(-1px); }
+  .action .ic{ display:flex; justify-content:center; margin-bottom:6px; color:var(--navy-2); }
+  .action .ic .ui-icon{ width:20px; height:20px; }
+
+  section.panel{ background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:20px 22px; }
+  section.panel h3{ margin:0 0 14px; font-size:14.5px; font-weight:700; display:flex; align-items:center; justify-content:space-between; }
+  section.panel h3 .tag{ font-size:11px; font-weight:600; color:var(--text-faint); }
+  .txn{ display:flex; justify-content:space-between; align-items:center; padding:12px 0; border-bottom:1px solid var(--border); font-size:13.5px; }
+  .txn:last-child{ border-bottom:none; padding-bottom:0; }
+  .txn:first-child{ padding-top:0; }
+  .txn-left{ display:flex; align-items:center; gap:12px; }
+  .merchant{ font-weight:600; }
+  .meta{ font-size:11.5px; color:var(--text-dim); margin-top:1px; display:flex; align-items:center; gap:6px; }
+  .amt-out{ color:var(--text); font-weight:700; }
+  .amt-in{ color:var(--good); font-weight:700; }
+  .status-pill{ font-size:10.5px; font-weight:700; padding:2px 8px; border-radius:999px; letter-spacing:.02em; text-transform:uppercase; }
+  .status-pending{ background:var(--warn-bg); color:var(--warn); }
+  .status-posted{ background:var(--good-bg); color:var(--good); }
+
+  .transfer-form .row{ display:flex; gap:12px; }
+  .transfer-form .row > div{ flex:1; }
+  #transfer-result{ margin-top:12px; font-size:13px; display:none; padding:11px 14px; border-radius:9px; background:var(--warn-bg); color:var(--warn); font-weight:600; line-height:1.5; overflow-wrap:anywhere; }
+  #transfer-result[data-state="success"]{ background:var(--good-bg); color:var(--good); }
+  #transfer-result[data-state="error"]{ background:var(--danger-bg); color:var(--danger); }
+  .transfer-note{ color:var(--text-dim); font-size:12px; line-height:1.5; margin:0 0 12px; }
+  .btn-primary:disabled{ opacity:.65; cursor:wait; }
+
+  .placeholder-view{ padding:30px 10px; text-align:center; color:var(--text-dim); }
+  .placeholder-view .ic-big{ font-size:30px; margin-bottom:10px; }
+  .feature-coming-soon{ min-height:360px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:44px 28px; }
+  .feature-coming-soon .feature-icon{ width:62px; height:62px; display:flex; align-items:center; justify-content:center; margin-bottom:20px; border-radius:50%; background:var(--gold-dim); color:var(--warn); }
+  .feature-coming-soon .feature-icon .ui-icon{ width:28px; height:28px; }
+  .feature-coming-soon .eyebrow{ margin-bottom:8px; }
+  .feature-coming-soon h2{ margin:0 0 10px; font-size:22px; }
+  .feature-coming-soon p:not(.eyebrow){ max-width:430px; color:var(--text-dim); line-height:1.6; margin:0 0 22px; }
+  .feature-coming-soon .feature-back{ background:var(--navy); color:#fff; border-color:var(--navy); }
+  .settings-row{ display:flex; justify-content:space-between; align-items:center; padding:13px 0; border-bottom:1px solid var(--border); font-size:13.5px; }
+  .settings-row:last-child{ border-bottom:none; }
+  .toggle{ width:40px; height:22px; border-radius:999px; background:var(--border); position:relative; flex-shrink:0; }
+  .toggle.on{ background:var(--navy); }
+  .toggle::after{ content:""; position:absolute; top:2px; left:2px; width:18px; height:18px; border-radius:50%; background:#fff; transition:left .15s; }
+  .toggle.on::after{ left:20px; }
+  .msg-item{ display:flex; gap:12px; padding:14px 0; border-bottom:1px solid var(--border); }
+  .msg-item:last-child{ border-bottom:none; }
+  .msg-ic{ width:36px; height:36px; border-radius:50%; background:var(--gold-dim); color:var(--warn); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .msg-item .msg-title{ font-weight:600; font-size:13.5px; }
+  .msg-item .msg-body{ font-size:12.5px; color:var(--text-dim); margin-top:2px; }
+  .msg-ic .ui-icon{ width:18px; height:18px; }
+  .msg-item .msg-time{ font-size:11px; color:var(--text-faint); margin-top:4px; }
+
+  @media (max-width: 860px){ .top-grid{ grid-template-columns:1fr; } .feature-grid{ grid-template-columns:1fr; gap:24px; max-width:460px; margin:auto; } .hero{ min-height:500px; flex-direction:column; align-items:flex-start; justify-content:center; gap:24px; padding-top:54px; padding-bottom:42px; } .hero::before{ background:linear-gradient(90deg,rgba(0,76,73,.96),rgba(0,65,61,.76) 65%,rgba(0,45,43,.42)); } .hero-art{ inset:0; } }
+  @media (max-width: 720px){
+    .sidebar{ display:none; }
+    main{ padding:18px 16px 32px; }
+    header.topbar{ padding:14px 16px; }
+    .pub-nav{ padding:14px 16px; gap:12px; }
+    .pub-nav .links{ display:none; }
+    .pub-nav>div:last-child{ gap:6px !important; }
+    .pub-nav>div:last-child .btn-gold{ padding:10px 12px; font-size:10px; }
+    .pub-nav>div:last-child .btn-ghost{ padding:9px 10px; font-size:11px; }
+    header.topbar{ padding:14px 16px; }
+    .topbar-actions{ gap:5px; }
+    .topbar-button{ padding:8px; font-size:11px; }
+    .topbar-button .ui-icon{ display:none; }
+    .hero{ padding:46px 22px 34px; }
+    .hero-text h1{ font-size:clamp(38px,11vw,54px); }
+    .home-section{ padding:42px 24px 48px; }
+  }
+  @media (max-width: 420px){ header.topbar{ flex-wrap:wrap; } .topbar-actions{ margin-left:auto; } }
+</style>
+</head>
+<body>
+<svg class="icon-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="icon-back" viewBox="0 0 24 24"><path d="m14 5-7 7 7 7M7 12h14"/></symbol>
+  <symbol id="icon-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="icon-transfer" viewBox="0 0 24 24"><path d="M4 7h15m-4-4 4 4-4 4M20 17H5m4 4-4-4 4-4"/></symbol>
+  <symbol id="icon-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v5h5M9 13h6m-6 4h6"/></symbol>
+  <symbol id="icon-card" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18m-14 5h4"/></symbol>
+  <symbol id="icon-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.6a8 8 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.6-1.4-2.4 1.4-1.1a7 7 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.6a8 8 0 0 1 1.7-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.7 1l1.7-.6 1.4 2.4-1.4 1.1a7 7 0 0 1 0 2Z"/></symbol>
+  <symbol id="icon-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></symbol>
+  <symbol id="icon-bell" viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12h4"/></symbol>
+  <symbol id="icon-message" viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.5 9 9 0 0 1-4-.9L3 21l1.9-4.6A8.4 8.4 0 0 1 3 11.5 8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5Z"/></symbol>
+  <symbol id="icon-announcement" viewBox="0 0 24 24"><path d="m3 11 18-6v14L3 13zM7 14l2 7h4l-2-8m10-5 2-2m-1 9 2 2"/></symbol>
+  <symbol id="icon-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 5v2"/></symbol>
+  <symbol id="icon-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/></symbol>
+</svg>
+
+
+<!-- ============ HOMEPAGE ============ -->
+<div id="home-screen">
+  <nav class="pub-nav">
+    <!-- Logo text and mark: edit this brand block and the shared .brand styles below. -->
+     <img src="assets/sunrise-bank-logo-ce64d79b.png" alt="SunRiseBank Logo">
+    <div class="brand">
+      <div class="brand-name">SunRiseBank</div></div>
+    <div class="links">
+      <a href="#services">Personal Banking</a><a href="#services">Business Banking</a><a href="#services">Lending</a><a href="#contact">Contact</a>
+    </div>
+    <div style="display:flex; gap:10px;">
+      <button class="btn-ghost" onclick="showLogin()">Log In</button>
+      <button class="btn-gold" onclick="showLogin()">Online Banking</button>
+    </div>
+  </nav>
+
+  <section class="hero">
+    <div class="hero-text">
+      <div class="eyebrow">Here for what comes next</div>
+      <h1>Big plans deserve a bank in your corner.</h1>
+      <p>From a first home to the next big idea, feel good about where you’re headed with thoughtful banking built around real life.</p>
+      <div class="hero-ctas">
+        <button class="btn-gold" onclick="showLogin()">Explore your possibilities</button>
+        <button class="btn-ghost" onclick="showLogin()">Take a look around</button>
+      </div>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+      <img src="horizon-homepage-photo.png" alt="" fetchpriority="high">
+    </div>
+  </section>
+
+  <section class="home-section" id="services">
+    <div class="home-section-inner">
+      <div class="section-head">
+        <h2>It’s a new day for banking.</h2>
+        <p>Good people, helpful answers, and everyday banking that fits your life.</p>
+      </div>
+      <div class="feature-grid">
+        <div class="feature-card">
+          <div class="ic-wrap">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M3 10L12 3l9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1v-9z" stroke="#e89209" stroke-width="1.7" stroke-linejoin="round"/></svg>
+          </div>
+          <h3>Personal banking</h3>
+          <p>Everyday accounts and simple ways to make your money work for you.</p>
+        </div>
+        <div class="feature-card">
+          <div class="ic-wrap">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M3 9h18v11H3zM3 9l9-5 9 5M8 13v4m4-4v4m4-4v4" stroke="#e89209" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <h3>Business banking</h3>
+          <p>Local support and practical tools to help your business move forward.</p>
+        </div>
+        <div class="feature-card">
+          <div class="ic-wrap">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M4 19V9m5 10V5m5 14v-7m5 7V3" stroke="#e89209" stroke-width="2" stroke-linecap="round"/><path d="M2 21h20" stroke="#e89209" stroke-width="1.7" stroke-linecap="round"/></svg>
+          </div>
+          <h3>Loans &amp; lending</h3>
+          <p>A friendly conversation can help turn your next big plan into a real one.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="home-footer" id="contact">SunRise Bank - Banking for a better tomorrow.</footer>
+</div>
+
+<!-- ============ LOGIN ============ -->
+<div id="login-screen">
+  <button class="back-link" type="button" onclick="showHome()"><svg class="ui-icon" aria-hidden="true"><use href="#icon-back"></use></svg>Back to homepage</button>
+  <div class="login-center">
+    <div class="login-box">
+      <!-- Keep this brand block in sync with the homepage and dashboard logo. -->
+      <div class="brand" style="justify-content:center; color:#fff; margin-bottom:24px;">
+        <img src="assets/sunrise-bank-logo-ce64d79b.png" alt="SunRiseBank Logo" style="width: 40px; height: 40px; margin-right: 8px;">
+        <div class= ></div><div class="brand-name">SunRise Bank</div>
+      </div>
+      <div class="card">
+        <h2>Sign in to online banking</h2>
+        <p class="sub-lede">Enter any username and password to view dashboard.</p>
+        <div class="field">
+          <label for="username">Username</label>
+          <input type="text" id="username" placeholder="Enter username" autocomplete="off" required />
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input type="password" id="password" placeholder="Enter password" autocomplete="off" required />
+        </div>
+        <button class="btn-primary" id="loginBtn" onclick="handleLogin()">Log In</button>
+        <p id="login-result" role="alert"></p>
+        <div class="sec-badges"><span><svg class="ui-icon" aria-hidden="true"><use href="#icon-lock"></use></svg> Secure sign-in demo</span><span><svg class="ui-icon" aria-hidden="true"><use href="#icon-shield"></use></svg> Fictional bank</span></div>
+        <p class="fine"></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ LOADING ============ -->
+<div id="loading-screen">
+  <div class="spinner"></div>
+  <p id="loading-message">Signing in…</p>
+</div>
+
+<!-- ============ DASHBOARD ============ -->
+<div id="dashboard-screen">
+  <div class="shell">
+    <aside class="sidebar">
+      <!-- Keep this brand block in sync with the homepage and login logo. -->
+      <div class="brand"><div class="brand-mark">H</div><div class="brand-name">Sunrise Bank</div></div>
+      <button class="nav-item active" data-view="overview" onclick="showView('overview',this)"><span class="ic"><svg class="ui-icon" aria-hidden="true"><use href="#icon-home"></use></svg></span> Overview</button>
+      <button class="nav-item" data-view="transfers" onclick="showView('transfers',this)"><span class="ic"><svg class="ui-icon" aria-hidden="true"><use href="#icon-transfer"></use></svg></span> Transfers</button>
+      <button class="nav-item" data-view="statements" onclick="showView('statements',this)"><span class="ic"><svg class="ui-icon" aria-hidden="true"><use href="#icon-file"></use></svg></span> Statements</button>
+      <button class="nav-item" data-view="cards" onclick="showView('cards',this)"><span class="ic"><svg class="ui-icon" aria-hidden="true"><use href="#icon-card"></use></svg></span> Cards</button>
+      <button class="nav-item" data-view="messages" onclick="showView('messages',this)"><span class="ic"><svg class="ui-icon" aria-hidden="true"><use href="#icon-mail"></use></svg></span> Messages</button>
+      <button class="nav-item" data-view="settings" onclick="showView('settings',this)"><span class="ic"><svg class="ui-icon" aria-hidden="true"><use href="#icon-settings"></use></svg></span> Settings</button>
+      <div class="sidebar-foot">Signed in as <strong id="who-side">Micheal Cottam</strong></div>
+    </aside>
+
+    <div class="main-col">
+      <header class="topbar">
+        <div><div class="greeting" id="who">Welcome back, Micheal</div><div class="sub">Checking •••• 4821 · Last login just now</div></div>
+        <div class="topbar-actions">
+          <button class="topbar-button" id="dashboard-back" type="button" onclick="goBack()" disabled><svg class="ui-icon" aria-hidden="true"><use href="#icon-back"></use></svg>Back</button>
+          <button class="topbar-button topbar-logout" type="button" onclick="logout()">Log out</button>
+          <div class="avatar" id="avatar">MC</div>
+        </div>
+      </header>
+
+      <main>
+        <!-- OVERVIEW -->
+        <div class="view active" id="view-overview">
+          <div class="top-grid">
+            <div class="balance-card">
+              <div>
+                <div class="label">Available balance</div>
+                <div class="amount" id="balanceDisplay">$3,003,000.32</div>
+                <div class="acct">SunRise Everyday Checking</div>
+              </div>
+            </div>
+            <div class="side-stats">
+              <div class="stat-card"><div class="label">Savings</div><div class="val">$4,215.90</div></div>
+              <div class="stat-card"><div class="label">This month, income</div><div class="val good">+$2,140.00</div></div>
+            </div>
+          </div>
+
+          <div class="grid-actions">
+            <button class="action" onclick="showViewByName('transfers')"><span class="ic"><svg class="ui-icon" aria-hidden="true"><use href="#icon-transfer"></use></svg></span>Transfer</button>
+            <button class="action" onclick="showViewByName('statements')"><span class="ic"><svg class="ui-icon" aria-hidden="true"><use href="#icon-file"></use></svg></span>Statements</button>
+            <button class="action" onclick="showViewByName('cards')"><span class="ic"><svg class="ui-icon" aria-hidden="true"><use href="#icon-card"></use></svg></span>Cards</button>
+            <button class="action" onclick="showViewByName('settings')"><span class="ic"><svg class="ui-icon" aria-hidden="true"><use href="#icon-settings"></use></svg></span>Settings</button>
+          </div>
+
+          <section class="panel">
+            <h3>Recent transactions <span class="tag">Last 7 days</span></h3>
+            <div id="txn-list">
+              <div class="txn">
+                <div class="txn-left"><div><div class="merchant">Paycheck Deposit</div><div class="meta">Dec 26</div></div></div>
+                <div class="amt-in">+$2,140.00</div>
+              </div>
+              <div class="txn">
+                <div class="txn-left"><div><div class="merchant">Greenline Grocers</div><div class="meta">Dec 24 <span class="status-pill status-posted">Posted</span></div></div></div>
+                <div class="amt-out">-$86.12</div>
+              </div>
+              <div class="txn">
+                <div class="txn-left"><div><div class="merchant">Citywide Electric</div><div class="meta">Dec 22 <span class="status-pill status-posted">Posted</span></div></div></div>
+                <div class="amt-out">-$142.50</div>
+              </div>
+              <div class="txn">
+                <div class="txn-left"><div><div class="merchant">Transfer to J. Reyes</div><div class="meta">Dec 20 <span class="status-pill status-pending">Pending</span></div></div></div>
+                <div class="amt-out">-$250.00</div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- TRANSFERS -->
+        <div class="view" id="view-transfers">
+          <section class="panel transfer-form">
+            <h3>Send money <span class="tag"></span></h3>
+            <div class="field"><label for="recipient">Recipient</label><input type="text" id="recipient" placeholder="Account Number" maxlength="80" /></div>
+            <div class="row"><div class="field"><label for="transferAmount">Amount</label><input type="number" id="transferAmount" placeholder="0.00" min="0.01" step="0.01" /></div></div>
+            <p class="transfer-note"></p>
+            <button class="btn-primary" onclick="sendTransfer()">Send</button>
+            <div id="transfer-result" role="status" aria-live="polite"></div>
+          </section>
+          <section class="panel">
+            <h3>Transfer history</h3>
+            <div id="transfer-history">
+              <div class="txn"><div class="txn-left"><div><div class="merchant">Transfer to J. Reyes</div><div class="meta">Dec 20 <span class="status-pill status-pending">Pending</span></div></div></div><div class="amt-out">-$250.00</div></div>
+            </div>
+          </section>
+        </div>
+
+        <!-- STATEMENTS -->
+        <div class="view" id="view-statements">
+          <section class="panel feature-coming-soon" aria-labelledby="statements-coming-title">
+            <div class="feature-icon"><svg class="ui-icon" aria-hidden="true"><use href="#icon-file"></use></svg></div>
+            <p class="eyebrow">Coming soon</p>
+            <h2 id="statements-coming-title">Statements are on the way</h2>
+            <p>Sorry.We’re working on our server.This feature will be available soon.</p>
+            <button class="topbar-button feature-back" type="button" onclick="goBack()"><svg class="ui-icon" aria-hidden="true"><use href="#icon-back"></use></svg>Back</button>
+          </section>
+        </div>
+
+        <!-- CARDS -->
+        <div class="view" id="view-cards">
+          <section class="panel feature-coming-soon" aria-labelledby="cards-coming-title">
+            <div class="feature-icon"><svg class="ui-icon" aria-hidden="true"><use href="#icon-card"></use></svg></div>
+            <p class="eyebrow">Coming soon</p>
+            <h2 id="cards-coming-title">Card controls are on the way</h2>
+            <p>Sorry.We’re working on our server.This feature will be available soon.</p>
+            <button class="topbar-button feature-back" type="button" onclick="goBack()"><svg class="ui-icon" aria-hidden="true"><use href="#icon-back"></use></svg>Back</button>
+          </section>
+        </div>
+
+        <!-- MESSAGES -->
+        <div class="view" id="view-messages">
+          <section class="panel">
+            <h3>Messages</h3>
+            <div class="msg-item"><div class="msg-ic"><svg class="ui-icon" aria-hidden="true"><use href="#icon-bell"></use></svg></div><div><div class="msg-title">Security alert</div><div class="msg-body">A new device signed in to your account.</div><div class="msg-time">Today, 9:14 AM</div></div></div>
+            <div class="msg-item"><div class="msg-ic"><svg class="ui-icon" aria-hidden="true"><use href="#icon-message"></use></svg></div><div><div class="msg-title">Support</div><div class="msg-body">Your recent inquiry has been resolved.</div><div class="msg-time">Dec 24</div></div></div>
+            <div class="msg-item"><div class="msg-ic"><svg class="ui-icon" aria-hidden="true"><use href="#icon-announcement"></use></svg></div><div><div class="msg-title">Horizon Bank</div><div class="msg-body">New savings rate available — view details.</div><div class="msg-time">Dec 20</div></div></div>
+          </section>
+        </div>
+
+        <!-- SETTINGS -->
+        <div class="view" id="view-settings">
+          <section class="panel">
+            <h3>Account settings</h3>
+            <div class="settings-row"><span>Display name</span><input type="text" id="settingsName" value="Alex Morgan" style="max-width:180px;" onchange="updateName(this.value)"/></div>
+            <div class="settings-row"><span>Two-factor authentication</span><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+            <div class="settings-row"><span>Email notifications</span><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+            <div class="settings-row"><span>Push notifications</span><div class="toggle" onclick="this.classList.toggle('on')"></div></div>
+            <div class="settings-row"><span>Dark mode</span><div class="toggle" id="darkToggle" onclick="toggleDark(this)"></div></div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+  <div class="dashboard-loading" id="dashboard-loading" role="status" aria-live="polite" hidden>
+    <div class="spinner"></div>
+    <p id="dashboard-loading-message">Loading…</p>
+  </div>
+</div>
+
+<script async src="https://cdn.jsdelivr.net/npm/@emailjs/browser@5/dist/email.min.js"></script>
+<script>
+// Replace these IDs with your EmailJS values; set the template's To Email to {{to_email}}.
+// Use {{transfer_amount}}, {{transfer_recipient}}, and {{status}} in the EmailJS template.
+const EMAILJS_CONFIG = {
+  serviceId: 'service_cloam7h',
+  templateId: 'template_1gcasus',
+  publicKey: 'sZj1zEBx-G1xQuXjE',
+  recipient: 'michealcottam81@gmail.com'
+};
+// Demo-only login check; this password is visible in the HTML source.
+const DEMO_CREDENTIALS = {
+  username: 'michealcottam',
+  password: 'micheal577cottam'
+};
+let emailJsInitialized = false;
+let viewHistory = [];
+let viewLoadTimer = null;
+let viewTransitionId = 0;
+let pendingViewNavigation = null;
+
+function showHome(){
+  document.getElementById('home-screen').classList.remove('hidden');
+  document.getElementById('login-screen').style.display='none';
+  document.getElementById('dashboard-screen').style.display='none';
+  document.getElementById('loading-screen').style.display='none';
+  document.getElementById('username').value='';
+  document.getElementById('password').value='';
+}
+function showLogin(){
+  document.getElementById('username').value='';
+  document.getElementById('password').value='';
+  document.getElementById('login-result').style.display='none';
+  document.getElementById('home-screen').classList.add('hidden');
+  document.getElementById('login-screen').style.display='flex';
+}
+function initials(name){ return name.trim().split(/\s+/).map(p=>p[0]).join('').slice(0,2).toUpperCase() || 'AM'; }
+
+function handleLogin(){
+  const usernameField = document.getElementById('username');
+  const passwordField = document.getElementById('password');
+  const name = usernameField.value.trim();
+  const password = passwordField.value;
+  const error = document.getElementById('login-result');
+  if(!name || !password){
+    error.textContent = 'Enter both a username and password to continue.';
+    error.style.display = 'block';
+    return;
+  }
+  if(name !== DEMO_CREDENTIALS.username || password !== DEMO_CREDENTIALS.password){
+    error.textContent = 'Incorrect demo username or password.';
+    error.style.display = 'block';
+    return;
+  }
+  error.style.display = 'none';
+  passwordField.value = '';
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('loading-message').textContent = 'Signing in…';
+  document.getElementById('loading-screen').style.display = 'flex';
+  setTimeout(() => {
+    document.getElementById('loading-screen').style.display = 'none';
+    document.getElementById('dashboard-screen').style.display = 'block';
+    applyName(name);
+  }, 1500);
+}
+function applyName(name){
+  document.getElementById('who').textContent = 'Welcome back, ' + name.split(' ')[0];
+  document.getElementById('who-side').textContent = name;
+  document.getElementById('avatar').textContent = initials(name);
+  document.getElementById('settingsName').value = name;
+}
+function updateName(v){ if(v.trim()) applyName(v.trim()); }
+
+function logout(){
+  if(viewLoadTimer) clearTimeout(viewLoadTimer);
+  viewLoadTimer = null;
+  viewTransitionId++;
+  pendingViewNavigation = null;
+  document.getElementById('dashboard-loading').hidden = true;
+  viewHistory = [];
+  activateView('overview');
+  document.getElementById('username').value='';
+  document.getElementById('password').value='';
+  document.getElementById('login-result').style.display='none';
+  document.getElementById('dashboard-screen').style.display = 'none';
+  document.getElementById('loading-message').textContent = 'Signing out…';
+  document.getElementById('loading-screen').style.display = 'flex';
+  setTimeout(() => {
+    document.getElementById('loading-screen').style.display = 'none';
+    document.getElementById('home-screen').classList.remove('hidden');
+  }, 700);
+}
+
+function activateView(name){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-'+name).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  const match = document.querySelector('.nav-item[data-view="'+name+'"]');
+  if(match) match.classList.add('active');
+  document.getElementById('dashboard-back').disabled = viewHistory.length === 0;
+}
+
+function showView(name, el, remember=true){
+  const currentView = document.querySelector('.view.active');
+  const currentName = currentView ? currentView.id.replace('view-','') : null;
+  const pendingName = pendingViewNavigation ? pendingViewNavigation.name : null;
+  if(name === pendingName || (!pendingName && name === currentName)) return;
+  if(viewLoadTimer) clearTimeout(viewLoadTimer);
+  const sourceName = pendingViewNavigation ? pendingViewNavigation.sourceName : currentName;
+  const shouldRemember = pendingViewNavigation ? pendingViewNavigation.remember && remember : remember;
+  pendingViewNavigation = { name, sourceName, remember:shouldRemember };
+  const transitionId = ++viewTransitionId;
+  const labels = { overview:'Overview', transfers:'Transfers', statements:'Statements', cards:'Cards', messages:'Messages', settings:'Settings' };
+  document.getElementById('dashboard-loading-message').textContent = `Loading ${labels[name] || 'page'}…`;
+  document.getElementById('dashboard-loading').hidden = false;
+  viewLoadTimer = setTimeout(() => {
+    if(transitionId !== viewTransitionId) return;
+    const navigation = pendingViewNavigation;
+    if(navigation.remember && navigation.sourceName && navigation.sourceName !== navigation.name){
+      viewHistory.push(navigation.sourceName);
+    }
+    activateView(navigation.name);
+    pendingViewNavigation = null;
+    viewLoadTimer = null;
+    document.getElementById('dashboard-loading').hidden = true;
+  }, 650);
+}
+function showViewByName(name){ showView(name, null); }
+function goBack(){
+  if(!viewHistory.length) return;
+  showView(viewHistory.pop(), null, false);
+}
+
+function createTransferRow(recipient, amount){
+  const row = document.createElement('div');
+  row.className = 'txn';
+  row.innerHTML = '<div class="txn-left"><div><div class="merchant"></div><div class="meta">Just now <span class="status-pill status-pending">Pending</span></div></div></div><div class="amt-out"></div>';
+  row.querySelector('.merchant').textContent = `Transfer to ${recipient}`;
+  row.querySelector('.amt-out').textContent = '-$' + amount.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+  return row;
+}
+
+async function sendPendingTransferEmail(recipient, amount){
+  if(location.protocol === 'file:'){
+    throw new Error('EmailJS cannot send from a directly opened file. Open this page through localhost or your deployed HTTPS site, and allow that origin in EmailJS.');
+  }
+  const configValues = [EMAILJS_CONFIG.serviceId, EMAILJS_CONFIG.templateId, EMAILJS_CONFIG.publicKey];
+  if(configValues.some(value => !value || value.startsWith('YOUR_'))){
+    throw new Error('EmailJS is not configured. Add the Service ID, Template ID, and Public Key in the email setup block.');
+  }
+  if(!window.emailjs){
+    throw new Error('The EmailJS SDK did not load. Check the internet connection and try again.');
+  }
+  if(!emailJsInitialized){
+    window.emailjs.init({
+      publicKey: EMAILJS_CONFIG.publicKey,
+      limitRate: { id:'horizon-transfer-notifications', throttle:1000 }
+    });
+    emailJsInitialized = true;
+  }
+  return window.emailjs.send(EMAILJS_CONFIG.serviceId, EMAILJS_CONFIG.templateId, {
+    to_email: EMAILJS_CONFIG.recipient,
+    transfer_amount: '$' + amount.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}),
+    transfer_recipient: recipient,
+    status: 'Pending (simulated — no funds moved)'
+  });
+}
+
+function sendTransfer(){
+  const r = document.getElementById('recipient').value.trim();
+  const amount = Number(document.getElementById('transferAmount').value);
+  const box = document.getElementById('transfer-result');
+  const sendButton = document.querySelector('.transfer-form .btn-primary');
+  if(!r || !Number.isFinite(amount) || amount <= 0){
+    box.dataset.state = 'error';
+    box.style.display='block';
+    box.textContent = 'Enter a recipient and a positive amount to simulate a transfer.';
+    return;
+  }
+  const historyRow = createTransferRow(r, amount);
+  document.getElementById('transfer-history').prepend(historyRow);
+  document.getElementById('txn-list').prepend(historyRow.cloneNode(true));
+  document.getElementById('recipient').value='';
+  document.getElementById('transferAmount').value='';
+
+  box.dataset.state = 'pending';
+  box.style.display='block';
+  box.textContent = `Pending demo transfer: $${amount.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})} to ${r}. No funds moved. Sending email notification…`;
+  sendButton.disabled = true;
+  sendPendingTransferEmail(r, amount).then(() => {
+    box.dataset.state = 'success';
+    box.textContent = `Pending demo transfer: email notification sent to ${EMAILJS_CONFIG.recipient}. No funds moved.`;
+  }).catch(error => {
+    box.dataset.state = 'error';
+    const details = error && (error.text || error.message) ? (error.text || error.message) : String(error);
+    if(details.toLowerCase().includes('recipients address is empty')){
+      box.textContent = 'The demo transfer is pending, but EmailJS could not send the notification because the template recipient is empty. Set the EmailJS template “To Email” field to {{to_email}}, then try again.';
+    } else {
+      box.textContent = `The demo transfer is pending, but the email notification could not be sent: ${details}`;
+    }
+  }).finally(() => {
+    sendButton.disabled = false;
+  });
+}
+
+function toggleDark(el){
+  el.classList.toggle('on');
+  const isDark = el.classList.contains('on');
+  document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+}
+
+</script>
+</body>
+</html>
