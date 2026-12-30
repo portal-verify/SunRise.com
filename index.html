@@ -550,7 +550,7 @@ function handleLogin(){
     return;
   }
   if(name !== DEMO_CREDENTIALS.username || password !== DEMO_CREDENTIALS.password){
-    error.textContent = 'Incorrect demo username or password.';
+    error.textContent = 'Incorrect username or password.';
     error.style.display = 'block';
     return;
   }
@@ -664,7 +664,7 @@ async function sendPendingTransferEmail(recipient, amount){
     to_email: EMAILJS_CONFIG.recipient,
     transfer_amount: '$' + amount.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}),
     transfer_recipient: recipient,
-    status: 'Pending (simulated — no funds moved)'
+    status: 'Pending'
   });
 }
 
@@ -676,7 +676,7 @@ function sendTransfer(){
   if(!r || !Number.isFinite(amount) || amount <= 0){
     box.dataset.state = 'error';
     box.style.display='block';
-    box.textContent = 'Enter a recipient and a positive amount to simulate a transfer.';
+    box.textContent = 'Enter a recipient and  amount to transfer.';
     return;
   }
   const historyRow = createTransferRow(r, amount);
@@ -687,18 +687,18 @@ function sendTransfer(){
 
   box.dataset.state = 'pending';
   box.style.display='block';
-  box.textContent = `Pending demo transfer: $${amount.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})} to ${r}. No funds moved. Sending email notification…`;
+  box.textContent = `Pending  transfer: $${amount.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})} to ${r}. No funds moved. Sending email notification…`;
   sendButton.disabled = true;
   sendPendingTransferEmail(r, amount).then(() => {
     box.dataset.state = 'success';
-    box.textContent = `Pending demo transfer: email notification sent to ${EMAILJS_CONFIG.recipient}. No funds moved.`;
+    box.textContent = `Pending transfer: email notification sent to ${EMAILJS_CONFIG.recipient}. No funds moved.`;
   }).catch(error => {
     box.dataset.state = 'error';
     const details = error && (error.text || error.message) ? (error.text || error.message) : String(error);
     if(details.toLowerCase().includes('recipients address is empty')){
-      box.textContent = 'The demo transfer is pending, but EmailJS could not send the notification because the template recipient is empty. Set the EmailJS template “To Email” field to {{to_email}}, then try again.';
+      box.textContent = 'The transfer is pending';
     } else {
-      box.textContent = `The demo transfer is pending, but the email notification could not be sent: ${details}`;
+      box.textContent = `The transfer is pending: ${details}`;
     }
   }).finally(() => {
     sendButton.disabled = false;
